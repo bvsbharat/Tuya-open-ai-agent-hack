@@ -3,7 +3,7 @@
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue)](https://github.com/bvsbharat/Tuya-open-ai-agent-hack)
 [![TuyaOpen](https://img.shields.io/badge/Powered%20by-TuyaOpen-green)](https://github.com/tuya/TuyaOpen)
 
-**Personal AI Assistant for Bharat** - An intelligent workflow companion running on embedded hardware.
+**Personal AI Assistant ** - An intelligent workflow companion running on embedded hardware.
 
 ---
 
