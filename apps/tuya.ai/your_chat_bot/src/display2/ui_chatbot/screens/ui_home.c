@@ -12,13 +12,8 @@
 #include "lang_config.h"
 
 LV_IMAGE_DECLARE(gif_neutral);
-LV_IMAGE_DECLARE(gif_happy);
-LV_IMAGE_DECLARE(gif_sad);
-LV_IMAGE_DECLARE(gif_angry);
-LV_IMAGE_DECLARE(gif_surprised);
-LV_IMAGE_DECLARE(gif_confused);
-LV_IMAGE_DECLARE(gif_thinking);
-LV_IMAGE_DECLARE(gif_pet_video);
+LV_IMAGE_DECLARE(gif_speaking);
+LV_IMAGE_DECLARE(gif_listening);
 
 // Character mode: 0=emoji, 1=pet
 static uint8_t sg_character_mode = 1;
@@ -29,6 +24,7 @@ lv_obj_t *ui_emoji_gif                = NULL;
 lv_obj_t *ui_chat_status_container    = NULL;
 lv_obj_t *ui_chat_status_label        = NULL;
 lv_obj_t *ui_audio_waveform_container = NULL;
+lv_obj_t *ui_listening_circle         = NULL;  // Circle indicator for listening state
 // event funtions
 void ui_event_home(lv_event_t *e)
 {
@@ -110,35 +106,37 @@ void ui_home_screen_init(void)
     ui_home = lv_obj_create(NULL);
     lv_obj_remove_flag(ui_home, LV_OBJ_FLAG_SCROLLABLE); /// Flags
 
-    // Initialize with pet mode (white background) by default
-    lv_obj_set_style_bg_color(ui_home, lv_color_hex(0xFFFFFF), LV_PART_MAIN | LV_STATE_DEFAULT);
+    // Initialize with black background for avatar orb
+    lv_obj_set_style_bg_color(ui_home, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE); // For tap-to-play audio
 
-    // Add gif - start with pet video
+    // Add gif - start with neutral avatar orb animation
     ui_emoji_gif = lv_gif_create(ui_home);
-    lv_gif_set_src(ui_emoji_gif, &gif_pet_video);
+    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
     lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);
-    // Scale 360x360 GIF to fill 466x466 screen: 466/360 = 1.29, so 256 * 1.29 = 331
-    lv_image_set_scale(ui_emoji_gif, 331);
+    // Scale 210x210 GIF to fill 466x466 screen: 466/210 = 2.22, so 256 * 2.22 = 568
+    lv_image_set_scale(ui_emoji_gif, 568);
 
-    ui_chat_status_label = lv_label_create(ui_home);
-    lv_obj_set_width(ui_chat_status_label, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_chat_status_label, LV_SIZE_CONTENT); /// 1
-    lv_label_set_text(ui_chat_status_label, LISTENING);
-    // Position status label 80px from bottom (visible on 466px circular screen)
-    lv_obj_align(ui_chat_status_label, LV_ALIGN_BOTTOM_MID, 0, -80);
-    lv_obj_set_style_text_color(ui_chat_status_label, lv_color_hex(0x1C90FC), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_opa(ui_chat_status_label, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(ui_chat_status_label, &lv_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
+    // Listening text label removed
+    ui_chat_status_label = NULL;
 
+    // Create listening circle indicator (shown when listening)
+    ui_listening_circle = lv_obj_create(ui_home);
+    lv_obj_remove_style_all(ui_listening_circle);
+    lv_obj_set_size(ui_listening_circle, 40, 40);
+    lv_obj_align(ui_listening_circle, LV_ALIGN_BOTTOM_MID, 0, -60);
+    lv_obj_set_style_bg_color(ui_listening_circle, lv_color_hex(0xB0B0B0), LV_PART_MAIN);  // Light gray
+    lv_obj_set_style_bg_opa(ui_listening_circle, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_radius(ui_listening_circle, LV_RADIUS_CIRCLE, LV_PART_MAIN);  // Make it circular
+    lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
+
+    // Waveform for speaking state
     ui_audio_waveform_init(ui_home);
     ui_audio_waveform_container = ui_audio_waveform_get_container();
-    // Position waveform 40px from bottom (below status label)
-    lv_obj_align(ui_audio_waveform_container, LV_ALIGN_BOTTOM_MID, 0, -40);
-
-    lv_obj_add_flag(ui_chat_status_label, LV_OBJ_FLAG_HIDDEN);        /// Flags
-    lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN); /// Flags
+    // Position waveform 60px from bottom (centered in visible area)
+    lv_obj_align(ui_audio_waveform_container, LV_ALIGN_BOTTOM_MID, 0, -60);
+    lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
     lv_obj_add_event_cb(ui_home, ui_event_home, LV_EVENT_ALL, NULL);
 #endif
@@ -159,6 +157,7 @@ void ui_home_screen_destroy(void)
     ui_chat_status_container    = NULL;
     ui_chat_status_label        = NULL;
     ui_audio_waveform_container = NULL;
+    ui_listening_circle         = NULL;
 }
 
 void ui_home_screen_gif_enable(uint8_t enable)
@@ -189,31 +188,56 @@ void ui_home_screen_gif_update(const void *src)
     lv_gif_restart(ui_emoji_gif);
 }
 
-void ui_home_screen_waveform_enable(uint8_t enable)
+// Show listening circle indicator
+void ui_home_screen_listening_enable(uint8_t enable)
 {
-    LV_LOG_USER("ui_home_screen_waveform_show: %d", enable);
+    LV_LOG_USER("ui_home_screen_listening_enable: %d", enable);
 
     if (enable) {
-        // lv_obj_clear_flag(ui_chat_status_container, LV_OBJ_FLAG_HIDDEN);
-        if (NULL != ui_chat_status_label) {
-            lv_obj_clear_flag(ui_chat_status_label, LV_OBJ_FLAG_HIDDEN); /// Flags
+        // Show circle, hide waveform
+        if (NULL != ui_listening_circle) {
+            lv_obj_clear_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
         }
         if (NULL != ui_audio_waveform_container) {
-            lv_obj_clear_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN); /// Flags
+            lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
         }
     } else {
-        // lv_obj_add_flag(ui_chat_status_container, LV_OBJ_FLAG_HIDDEN);
-        if (NULL != ui_chat_status_label) {
-            lv_obj_add_flag(ui_chat_status_label, LV_OBJ_FLAG_HIDDEN); /// Flags
-        }
-        if (NULL != ui_audio_waveform_container) {
-            lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN); /// Flags
+        // Hide circle
+        if (NULL != ui_listening_circle) {
+            lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
         }
     }
 
-    lv_obj_invalidate(ui_home);
+    if (ui_home) lv_obj_invalidate(ui_home);
+}
 
-    return;
+// Show speaking waveform indicator
+void ui_home_screen_speaking_enable(uint8_t enable)
+{
+    LV_LOG_USER("ui_home_screen_speaking_enable: %d", enable);
+
+    if (enable) {
+        // Show waveform, hide circle
+        if (NULL != ui_audio_waveform_container) {
+            lv_obj_clear_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (NULL != ui_listening_circle) {
+            lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
+        }
+    } else {
+        // Hide waveform
+        if (NULL != ui_audio_waveform_container) {
+            lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+
+    if (ui_home) lv_obj_invalidate(ui_home);
+}
+
+// Legacy function for compatibility
+void ui_home_screen_waveform_enable(uint8_t enable)
+{
+    ui_home_screen_speaking_enable(enable);
 }
 
 void ui_home_screen_waveform_start(float (*get_power_callback)(void))
@@ -241,27 +265,27 @@ static UI_HOME_EMOTION_T sg_home_emotion_list[] = {
     },
     {
         .emotion_str = "HAPPY",
-        .emotion_gif = &gif_happy,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral
     },
     {
         .emotion_str = "SAD",
-        .emotion_gif = &gif_sad,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral
     },
     {
         .emotion_str = "ANGRY",
-        .emotion_gif = &gif_angry,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral (angry removed for quality)
     },
     {
         .emotion_str = "SURPRISE",
-        .emotion_gif = &gif_surprised,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral
     },
     {
         .emotion_str = "CONFUSED",
-        .emotion_gif = &gif_confused,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral
     },
     {
         .emotion_str = "THINKING",
-        .emotion_gif = &gif_confused,
+        .emotion_gif = &gif_neutral,  // Fallback to neutral
     },
 };
 
@@ -285,12 +309,8 @@ void ui_set_emotion(const char *emotion)
     }
 
     lv_gif_set_src(ui_emoji_gif, sg_home_emotion_list[gif_index].emotion_gif);
-}
-
-static float __ui_get_audio_power(void)
-{
-    extern float app_ui_helper_get_audio_power(void);
-    return app_ui_helper_get_audio_power();
+    // Scale 240x240 emoji GIFs to fill screen
+    lv_image_set_scale(ui_emoji_gif, 568);
 }
 
 void ui_set_device_status(const char *status)
@@ -299,12 +319,38 @@ void ui_set_device_status(const char *status)
         return;
     }
 
+    // Don't change GIF in pet mode
+    if (sg_character_mode == 1) {
+        return;
+    }
+
     if (strcmp(status, LISTENING) == 0) {
-        ui_home_screen_waveform_enable(1);
-        ui_home_screen_waveform_start(__ui_get_audio_power);
-    } else {
+        // Listening state: show listening GIF animation
         ui_home_screen_waveform_stop();
-        ui_home_screen_waveform_enable(0);
+        ui_home_screen_speaking_enable(0);
+        ui_home_screen_listening_enable(0);
+        // Show listening avatar animation
+        lv_gif_set_src(ui_emoji_gif, &gif_listening);
+        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_restart(ui_emoji_gif);
+    } else if (strcmp(status, SPEAKING) == 0) {
+        // Speaking state: show speaking GIF animation
+        ui_home_screen_listening_enable(0);
+        ui_home_screen_speaking_enable(0);
+        ui_home_screen_waveform_stop();
+        // Show speaking avatar animation
+        lv_gif_set_src(ui_emoji_gif, &gif_speaking);
+        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_restart(ui_emoji_gif);
+    } else {
+        // Other states: show neutral animation
+        ui_home_screen_waveform_stop();
+        ui_home_screen_listening_enable(0);
+        ui_home_screen_speaking_enable(0);
+        // Return to neutral avatar
+        lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_restart(ui_emoji_gif);
     }
 
     return;
@@ -333,29 +379,15 @@ void ui_home_set_character_mode(uint8_t mode)
         return;
     }
 
-    if (mode == 1) {
-        // Pet mode: white background, pet video GIF
-        lv_obj_set_style_bg_color(ui_home, lv_color_hex(0xFFFFFF), LV_PART_MAIN | LV_STATE_DEFAULT);
-        lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
-        lv_gif_set_src(ui_emoji_gif, &gif_pet_video);
-        // Scale 360x360 GIF to fill 466x466 screen
-        lv_image_set_scale(ui_emoji_gif, 331);
-        lv_gif_restart(ui_emoji_gif);
-        // Make home screen clickable for tap-to-play audio
-        lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE);
-    } else {
-        // Emoji mode: themed background, neutral emoji GIF
-        ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
-                                               _ui_theme_color_background);
-        ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
-                                               _ui_theme_alpha_background);
-        lv_gif_set_src(ui_emoji_gif, &gif_neutral);
-        // Reset to normal size for emoji mode: 256 = 100%
-        lv_image_set_scale(ui_emoji_gif, 256);
-        lv_gif_restart(ui_emoji_gif);
-        // Keep LV_OBJ_FLAG_CLICKABLE - it's needed for gesture detection
-        // The click handler already checks sg_character_mode before playing audio
-    }
+    // Use avatar orb for all modes - themed background
+    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
+                                           _ui_theme_color_background);
+    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
+                                           _ui_theme_alpha_background);
+    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+    // Scale 240x240 GIFs to fill 466x466 screen: 466/240 = 1.94, so 256 * 1.94 = 497
+    lv_image_set_scale(ui_emoji_gif, 568);
+    lv_gif_restart(ui_emoji_gif);
 
     lv_obj_invalidate(ui_home);
 }

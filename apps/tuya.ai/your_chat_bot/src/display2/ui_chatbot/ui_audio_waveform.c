@@ -12,7 +12,7 @@
 #define WAVEFORM_CONTAINER_WIDTH 92 // 5*12 + 4*8 = 92
 // #define WAVEFORM_ANIM_DURATION 250  // milliseconds
 #define WAVEFORM_ANIM_DURATION 30      // milliseconds
-#define WAVEFORM_BAR_COLOR     0x1CB5FC // Cyan blue color
+#define WAVEFORM_BAR_COLOR     0xB0B0B0 // Light gray color
 
 // Private state variables
 static lv_obj_t                    *waveform_container                = NULL;
