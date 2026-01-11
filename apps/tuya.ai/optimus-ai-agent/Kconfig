@@ -1,4 +1,4 @@
-menu "configure app (your_chat_bot) "
+menu "configure app (optimus-ai-agent) "
 
 config TUYA_PRODUCT_ID
     string "product ID of project"
