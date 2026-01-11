@@ -12,10 +12,6 @@
 #include "lang_config.h"
 
 LV_IMAGE_DECLARE(gif_pet);
-LV_IMAGE_DECLARE(gif_ghost);
-
-// Character mode: 0=pet, 1=ghost
-static uint8_t sg_character_mode = 0;
 
 lv_obj_t *ui_home                     = NULL;
 lv_obj_t *ui_emoji_container          = NULL;
@@ -24,6 +20,7 @@ lv_obj_t *ui_chat_status_container    = NULL;
 lv_obj_t *ui_chat_status_label        = NULL;
 lv_obj_t *ui_audio_waveform_container = NULL;
 lv_obj_t *ui_listening_circle         = NULL;  // Circle indicator for listening state
+lv_obj_t *ui_status_label             = NULL;  // Status text: "L", "S", "AI"
 // event funtions
 void ui_event_home(lv_event_t *e)
 {
@@ -110,32 +107,31 @@ void ui_home_screen_init(void)
     lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE); // For tap-to-play audio
 
-    // Add gif - start with pet character animation (default)
+    // Add gif - speaking robot avatar animation
     ui_emoji_gif = lv_gif_create(ui_home);
     lv_gif_set_src(ui_emoji_gif, &gif_pet);
-    lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);
-    // Scale 170x170 GIF to fill 466x466 screen: 466/170 = 2.74, so 256 * 2.74 = 702
-    lv_image_set_scale(ui_emoji_gif, 663);
+    lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);  // Center aligned
+    // Scale 280x280 GIF larger to fill circular display: ~2.4x zoom
+    lv_image_set_scale(ui_emoji_gif, 511);
 
     // Listening text label removed
     ui_chat_status_label = NULL;
 
-    // Create listening circle indicator (shown when listening)
-    ui_listening_circle = lv_obj_create(ui_home);
-    lv_obj_remove_style_all(ui_listening_circle);
-    lv_obj_set_size(ui_listening_circle, 40, 40);
-    lv_obj_align(ui_listening_circle, LV_ALIGN_BOTTOM_MID, 0, -60);
-    lv_obj_set_style_bg_color(ui_listening_circle, lv_color_hex(0xB0B0B0), LV_PART_MAIN);  // Light gray
-    lv_obj_set_style_bg_opa(ui_listening_circle, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_radius(ui_listening_circle, LV_RADIUS_CIRCLE, LV_PART_MAIN);  // Make it circular
-    lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
+    // Create status label in center (light white text, bold, 80% opacity)
+    ui_status_label = lv_label_create(ui_home);
+    lv_obj_align(ui_status_label, LV_ALIGN_CENTER, 0, 0);
+    lv_label_set_text(ui_status_label, "AI");  // Default: normal/idle state
+    lv_obj_set_style_text_color(ui_status_label, lv_color_hex(0xE0E0E0), LV_PART_MAIN | LV_STATE_DEFAULT);  // Light white
+    lv_obj_set_style_text_opa(ui_status_label, 204, LV_PART_MAIN | LV_STATE_DEFAULT);  // 80% opacity (255 * 0.8)
+    lv_obj_set_style_text_font(ui_status_label, &lv_font_montserrat_48, LV_PART_MAIN | LV_STATE_DEFAULT);  // Larger font (48pt)
 
-    // Waveform for speaking state
+    // Waveform for speaking state - positioned in center
     ui_audio_waveform_init(ui_home);
     ui_audio_waveform_container = ui_audio_waveform_get_container();
-    // Position waveform 60px from bottom (centered in visible area)
-    lv_obj_align(ui_audio_waveform_container, LV_ALIGN_BOTTOM_MID, 0, -60);
+    lv_obj_align(ui_audio_waveform_container, LV_ALIGN_CENTER, 0, 0);  // Center position
     lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
+
+    ui_listening_circle = NULL;
 
     lv_obj_add_event_cb(ui_home, ui_event_home, LV_EVENT_ALL, NULL);
 #endif
@@ -157,6 +153,7 @@ void ui_home_screen_destroy(void)
     ui_chat_status_label        = NULL;
     ui_audio_waveform_container = NULL;
     ui_listening_circle         = NULL;
+    ui_status_label             = NULL;
 }
 
 void ui_home_screen_gif_enable(uint8_t enable)
@@ -187,46 +184,52 @@ void ui_home_screen_gif_update(const void *src)
     lv_gif_restart(ui_emoji_gif);
 }
 
-// Show listening circle indicator
+// Show listening status - display "L" in center
 void ui_home_screen_listening_enable(uint8_t enable)
 {
     LV_LOG_USER("ui_home_screen_listening_enable: %d", enable);
 
     if (enable) {
-        // Show circle, hide waveform
-        if (NULL != ui_listening_circle) {
-            lv_obj_clear_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
-        }
+        // Show "L", hide waveform
         if (NULL != ui_audio_waveform_container) {
             lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
         }
+        if (NULL != ui_status_label) {
+            lv_label_set_text(ui_status_label, "L");
+            lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
+        }
     } else {
-        // Hide circle
-        if (NULL != ui_listening_circle) {
-            lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
+        // Return to "AI" for idle
+        if (NULL != ui_status_label) {
+            lv_label_set_text(ui_status_label, "AI");
+            lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
         }
     }
 
     if (ui_home) lv_obj_invalidate(ui_home);
 }
 
-// Show speaking waveform indicator
+// Show speaking status - display waveform animation in center
 void ui_home_screen_speaking_enable(uint8_t enable)
 {
     LV_LOG_USER("ui_home_screen_speaking_enable: %d", enable);
 
     if (enable) {
-        // Show waveform, hide circle
+        // Show waveform, hide status label
         if (NULL != ui_audio_waveform_container) {
             lv_obj_clear_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
         }
-        if (NULL != ui_listening_circle) {
-            lv_obj_add_flag(ui_listening_circle, LV_OBJ_FLAG_HIDDEN);
+        if (NULL != ui_status_label) {
+            lv_obj_add_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
         }
     } else {
-        // Hide waveform
+        // Hide waveform, show "AI"
         if (NULL != ui_audio_waveform_container) {
             lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (NULL != ui_status_label) {
+            lv_label_set_text(ui_status_label, "AI");
+            lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
         }
     }
 
@@ -251,65 +254,11 @@ void ui_home_screen_waveform_stop(void)
     ui_audio_waveform_stop();
 }
 
-// app display functions
-typedef struct {
-    char       *emotion_str;
-    const void *emotion_gif;
-} UI_HOME_EMOTION_T;
-
-static UI_HOME_EMOTION_T sg_home_emotion_list[] = {
-    {
-        .emotion_str = "NEUTRAL",
-        .emotion_gif = &gif_pet,
-    },
-    {
-        .emotion_str = "HAPPY",
-        .emotion_gif = &gif_pet,  // Fallback to neutral
-    },
-    {
-        .emotion_str = "SAD",
-        .emotion_gif = &gif_pet,  // Fallback to neutral
-    },
-    {
-        .emotion_str = "ANGRY",
-        .emotion_gif = &gif_pet,  // Fallback to neutral (angry removed for quality)
-    },
-    {
-        .emotion_str = "SURPRISE",
-        .emotion_gif = &gif_pet,  // Fallback to neutral
-    },
-    {
-        .emotion_str = "CONFUSED",
-        .emotion_gif = &gif_pet,  // Fallback to neutral
-    },
-    {
-        .emotion_str = "THINKING",
-        .emotion_gif = &gif_pet,  // Fallback to neutral
-    },
-};
-
 void ui_set_emotion(const char *emotion)
 {
-    // Don't change emotion GIF in pet mode - keep showing pet video
-    if (sg_character_mode == 1) {
-        return;
-    }
-
-    if (emotion == NULL) {
-        return;
-    }
-
-    int gif_index = 0;
-    for (int i = 0; i < sizeof(sg_home_emotion_list) / sizeof(sg_home_emotion_list[0]); i++) {
-        if (strcmp(emotion, sg_home_emotion_list[i].emotion_str) == 0) {
-            gif_index = i;
-            break;
-        }
-    }
-
-    lv_gif_set_src(ui_emoji_gif, sg_home_emotion_list[gif_index].emotion_gif);
-    // Scale 170x170 GIFs to fill screen
-    lv_image_set_scale(ui_emoji_gif, 663);
+    // Single speaking robot avatar - emotions not used
+    (void)emotion;
+    return;
 }
 
 void ui_set_device_status(const char *status)
@@ -318,38 +267,18 @@ void ui_set_device_status(const char *status)
         return;
     }
 
-    // Don't change GIF in pet mode
-    if (sg_character_mode == 1) {
-        return;
-    }
-
     if (strcmp(status, LISTENING) == 0) {
-        // Listening state: show listening GIF animation
-        ui_home_screen_waveform_stop();
+        // Listening state: show "L"
         ui_home_screen_speaking_enable(0);
-        ui_home_screen_listening_enable(0);
-        // Show listening avatar animation
-        lv_gif_set_src(ui_emoji_gif, &gif_pet);
-        lv_image_set_scale(ui_emoji_gif, 663);
-        lv_gif_restart(ui_emoji_gif);
+        ui_home_screen_listening_enable(1);  // Enable listening - shows "L"
     } else if (strcmp(status, SPEAKING) == 0) {
-        // Speaking state: show speaking GIF animation
+        // Speaking state: show "S"
         ui_home_screen_listening_enable(0);
-        ui_home_screen_speaking_enable(0);
-        ui_home_screen_waveform_stop();
-        // Show speaking avatar animation
-        lv_gif_set_src(ui_emoji_gif, &gif_pet);
-        lv_image_set_scale(ui_emoji_gif, 663);
-        lv_gif_restart(ui_emoji_gif);
+        ui_home_screen_speaking_enable(1);  // Enable speaking - shows "S"
     } else {
-        // Other states: show neutral animation
-        ui_home_screen_waveform_stop();
+        // Idle state: show "AI"
         ui_home_screen_listening_enable(0);
         ui_home_screen_speaking_enable(0);
-        // Return to neutral avatar
-        lv_gif_set_src(ui_emoji_gif, &gif_pet);
-        lv_image_set_scale(ui_emoji_gif, 663);
-        lv_gif_restart(ui_emoji_gif);
     }
 
     return;
@@ -372,25 +301,21 @@ void ui_set_system_msg(const char *msg)
 
 void ui_home_set_character_mode(uint8_t mode)
 {
-    sg_character_mode = mode;
+    // Single character mode - only speaking robot avatar
+    (void)mode;
 
     if (NULL == ui_home || NULL == ui_emoji_gif) {
         return;
     }
 
-    // Black background for all character modes
+    // Black background
     lv_obj_set_style_bg_color(ui_home, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    // Set GIF based on character mode: 0=pet, 1=ghost
-    if (mode == 0) {
-        lv_gif_set_src(ui_emoji_gif, &gif_pet);
-    } else {
-        lv_gif_set_src(ui_emoji_gif, &gif_ghost);
-    }
-
-    // Scale 185x185 GIFs to fill 466x466 screen: 466/185 = 2.52, so 256 * 2.52 = 645
-    lv_image_set_scale(ui_emoji_gif, 663);
+    // Set speaking robot avatar
+    lv_gif_set_src(ui_emoji_gif, &gif_pet);
+    // Scale 280x280 GIF to fill 466x466 screen
+    lv_image_set_scale(ui_emoji_gif, 511);
     lv_gif_restart(ui_emoji_gif);
 
     lv_obj_invalidate(ui_home);

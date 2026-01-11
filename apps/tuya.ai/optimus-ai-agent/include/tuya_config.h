@@ -26,8 +26,8 @@
 #define TUYA_PRODUCT_ID "ag30ncxxcjqeszys"
 #endif
 
-#define TUYA_OPENSDK_UUID    "uuidb11543f2eec9de59"             // Please change the correct uuid
-#define TUYA_OPENSDK_AUTHKEY "IVlCufDJKQQXlKb3RWIfReu8aGAw0LVv" // Please change the correct authkey
+#define TUYA_OPENSDK_UUID    "uuid06734a90158f0340"             // Please change the correct uuid
+#define TUYA_OPENSDK_AUTHKEY "aEMZxyeYlMHRydsM9W8jVPJVxOnt7049" // Please change the correct authkey
 
 /**
  * @brief PINCODE for AP provisioning
