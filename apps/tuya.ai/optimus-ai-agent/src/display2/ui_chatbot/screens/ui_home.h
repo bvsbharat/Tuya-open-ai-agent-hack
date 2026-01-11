@@ -28,6 +28,9 @@ void ui_home_screen_gif_update(const void *src);
 void ui_home_screen_waveform_enable(uint8_t enable);
 void ui_home_screen_waveform_start(float (*get_power_callback)(void));
 void ui_home_screen_waveform_stop(void);
+void ui_home_screen_listening_enable(uint8_t enable);
+void ui_home_screen_listening_start(float (*get_power_callback)(void));
+void ui_home_screen_listening_stop(void);
 // app display functions
 void ui_set_emotion(const char *emotion);
 void ui_set_device_status(const char *status);

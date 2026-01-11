@@ -5,6 +5,7 @@
 
 #include "../ui.h"
 #include "../ui_audio_waveform.h"
+#include "../ui_listening_dot.h"
 #include "src/core/lv_obj.h"
 #include <stdint.h>
 #include <string.h>
@@ -19,8 +20,8 @@ lv_obj_t *ui_emoji_gif                = NULL;
 lv_obj_t *ui_chat_status_container    = NULL;
 lv_obj_t *ui_chat_status_label        = NULL;
 lv_obj_t *ui_audio_waveform_container = NULL;
-lv_obj_t *ui_listening_circle         = NULL;  // Circle indicator for listening state
-lv_obj_t *ui_status_label             = NULL;  // Status text: "L", "S", "AI"
+lv_obj_t *ui_listening_dot_container  = NULL;  // Pulsing dot for listening state
+lv_obj_t *ui_status_label             = NULL;  // Status text: "AI" for idle
 // event funtions
 void ui_event_home(lv_event_t *e)
 {
@@ -131,7 +132,14 @@ void ui_home_screen_init(void)
     lv_obj_align(ui_audio_waveform_container, LV_ALIGN_CENTER, 0, 0);  // Center position
     lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
-    ui_listening_circle = NULL;
+    // Listening dot for voice input visualization - positioned in center
+    ui_listening_dot_init(ui_home);
+    ui_listening_dot_container = ui_listening_dot_get_container();
+    lv_obj_align(ui_listening_dot_container, LV_ALIGN_CENTER, 0, 0);  // Center position
+    lv_obj_add_flag(ui_listening_dot_container, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
+
+    // Pause GIF by default (only plays during AI interaction)
+    lv_gif_pause(ui_emoji_gif);
 
     lv_obj_add_event_cb(ui_home, ui_event_home, LV_EVENT_ALL, NULL);
 #endif
@@ -139,8 +147,9 @@ void ui_home_screen_init(void)
 
 void ui_home_screen_destroy(void)
 {
-    // Destroy audio waveform first
+    // Destroy audio waveform and listening dot first
     ui_audio_waveform_destroy();
+    ui_listening_dot_destroy();
 
     if (ui_home)
         lv_obj_del(ui_home);
@@ -152,7 +161,7 @@ void ui_home_screen_destroy(void)
     ui_chat_status_container    = NULL;
     ui_chat_status_label        = NULL;
     ui_audio_waveform_container = NULL;
-    ui_listening_circle         = NULL;
+    ui_listening_dot_container  = NULL;
     ui_status_label             = NULL;
 }
 
@@ -184,22 +193,40 @@ void ui_home_screen_gif_update(const void *src)
     lv_gif_restart(ui_emoji_gif);
 }
 
-// Show listening status - display "L" in center
+// Show listening status - display pulsing dot that responds to voice input
 void ui_home_screen_listening_enable(uint8_t enable)
 {
     LV_LOG_USER("ui_home_screen_listening_enable: %d", enable);
 
     if (enable) {
-        // Show "L", hide waveform
+        // Resume GIF animation for AI interaction
+        ui_home_screen_gif_enable(1);
+
+        // Hide waveform and status label
         if (NULL != ui_audio_waveform_container) {
             lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
         }
         if (NULL != ui_status_label) {
-            lv_label_set_text(ui_status_label, "L");
-            lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
+        }
+
+        // Show listening dot
+        if (NULL != ui_listening_dot_container) {
+            lv_obj_clear_flag(ui_listening_dot_container, LV_OBJ_FLAG_HIDDEN);
         }
     } else {
-        // Return to "AI" for idle
+        // Stop listening dot animation
+        ui_listening_dot_stop();
+
+        // Hide listening dot
+        if (NULL != ui_listening_dot_container) {
+            lv_obj_add_flag(ui_listening_dot_container, LV_OBJ_FLAG_HIDDEN);
+        }
+
+        // Pause GIF and return to idle state
+        ui_home_screen_gif_enable(0);
+
+        // Show "AI" status
         if (NULL != ui_status_label) {
             lv_label_set_text(ui_status_label, "AI");
             lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
@@ -215,18 +242,33 @@ void ui_home_screen_speaking_enable(uint8_t enable)
     LV_LOG_USER("ui_home_screen_speaking_enable: %d", enable);
 
     if (enable) {
-        // Show waveform, hide status label
-        if (NULL != ui_audio_waveform_container) {
-            lv_obj_clear_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
+        // Resume GIF animation for AI interaction
+        ui_home_screen_gif_enable(1);
+
+        // Hide listening dot and status label
+        if (NULL != ui_listening_dot_container) {
+            lv_obj_add_flag(ui_listening_dot_container, LV_OBJ_FLAG_HIDDEN);
         }
+        ui_listening_dot_stop();
+
         if (NULL != ui_status_label) {
             lv_obj_add_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
         }
+
+        // Show waveform
+        if (NULL != ui_audio_waveform_container) {
+            lv_obj_clear_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
+        }
     } else {
-        // Hide waveform, show "AI"
+        // Hide waveform
         if (NULL != ui_audio_waveform_container) {
             lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN);
         }
+
+        // Pause GIF and return to idle state
+        ui_home_screen_gif_enable(0);
+
+        // Show "AI" status
         if (NULL != ui_status_label) {
             lv_label_set_text(ui_status_label, "AI");
             lv_obj_clear_flag(ui_status_label, LV_OBJ_FLAG_HIDDEN);
@@ -252,6 +294,18 @@ void ui_home_screen_waveform_stop(void)
 {
     // Stop the waveform animation
     ui_audio_waveform_stop();
+}
+
+void ui_home_screen_listening_start(float (*get_power_callback)(void))
+{
+    // Start the listening dot animation with voice input callback
+    ui_listening_dot_start(get_power_callback);
+}
+
+void ui_home_screen_listening_stop(void)
+{
+    // Stop the listening dot animation
+    ui_listening_dot_stop();
 }
 
 void ui_set_emotion(const char *emotion)
