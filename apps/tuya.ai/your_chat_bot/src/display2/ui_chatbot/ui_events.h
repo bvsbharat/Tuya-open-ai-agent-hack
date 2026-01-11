@@ -16,6 +16,7 @@ void setting_screen_loaded(lv_event_t * e);
 void setting_screen_unloaded(lv_event_t * e);
 void volume_change_callback(lv_event_t * e);
 void reset_button_callback(lv_event_t * e);
+void character_mode_change_callback(lv_event_t * e);
 
 #ifdef __cplusplus
 } /*extern "C"*/

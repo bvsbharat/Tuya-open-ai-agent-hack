@@ -33,10 +33,27 @@ void reset_button_callback(lv_event_t *e)
         }
     }
 }
+
+void character_mode_change_callback(lv_event_t *e)
+{
+    // Get mode from user data (0=emoji, 1=pet)
+    uint8_t mode = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    LV_LOG_USER("character_mode_change_callback, mode: %d", mode);
+
+    // Save to persistent storage
+    app_ui_set_character_mode((character_mode_t)mode);
+    // Update settings UI
+    ui_setting_character_mode_update(mode);
+    // Update home screen display
+    ui_home_set_character_mode(mode);
+}
 void home_screen_loaded(lv_event_t *e)
 {
     // Your code here
     ui_home_screen_gif_enable(1);
+    // Set character mode based on saved preference
+    character_mode_t mode = app_ui_get_character_mode();
+    ui_home_set_character_mode((uint8_t)mode);
 }
 
 void home_screen_unloaded(lv_event_t *e)
@@ -64,6 +81,10 @@ void setting_screen_loaded(lv_event_t *e)
     app_ui_get_wifi_status(&wifi_status);
     ui_setting_wifi_update(wifi_status);
     // get battery status
+
+    // get character mode and update UI
+    character_mode_t char_mode = app_ui_get_character_mode();
+    ui_setting_character_mode_update((uint8_t)char_mode);
 
     // start time/date update timer
     app_ui_get_date_time_loop_start();

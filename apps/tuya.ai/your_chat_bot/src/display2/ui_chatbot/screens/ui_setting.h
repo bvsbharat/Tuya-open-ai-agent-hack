@@ -43,6 +43,7 @@ void ui_setting_time_update(uint32_t hour, uint32_t minute);
 void ui_setting_wifi_update(uint8_t connected);
 void ui_setting_batter_update(uint8_t charging, uint32_t percent);
 void ui_setting_volume_slider_update(uint32_t value);
+void ui_setting_character_mode_update(uint8_t mode);
 
 #ifdef __cplusplus
 } /*extern "C"*/

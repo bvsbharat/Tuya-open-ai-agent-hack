@@ -22,9 +22,34 @@ extern "C" {
 ***********************typedef define***********************
 ***********************************************************/
 
+/**
+ * @brief Character display mode enum
+ */
+typedef enum {
+    CHARACTER_MODE_EMOJI = 0,  // Default: animated eyes emoji
+    CHARACTER_MODE_PET = 1,    // Pet video with white background
+} character_mode_t;
+
 /***********************************************************
 ********************function declaration********************
 ***********************************************************/
+
+/**
+ * @brief Get the current character display mode
+ * @return Current character mode (CHARACTER_MODE_EMOJI or CHARACTER_MODE_PET)
+ */
+character_mode_t app_ui_get_character_mode(void);
+
+/**
+ * @brief Set the character display mode
+ * @param[in] mode Character mode to set
+ */
+void app_ui_set_character_mode(character_mode_t mode);
+
+/**
+ * @brief Play pet audio (when screen is tapped in pet mode)
+ */
+void app_ui_play_pet_audio(void);
 
 /**
  * @brief Get the current volume value

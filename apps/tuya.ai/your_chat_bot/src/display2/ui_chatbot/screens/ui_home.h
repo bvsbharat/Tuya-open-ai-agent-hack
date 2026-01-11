@@ -34,6 +34,8 @@ void ui_set_device_status(const char *status);
 void ui_set_user_msg(const char *msg);
 void ui_set_assistant_msg(const char *msg);
 void ui_set_system_msg(const char *msg);
+// Character mode functions
+void ui_home_set_character_mode(uint8_t mode);
 
 #ifdef __cplusplus
 } /*extern "C"*/

@@ -8,6 +8,7 @@
 #include "src/core/lv_obj.h"
 #include <stdint.h>
 #include <string.h>
+#include <stdbool.h>
 #include "lang_config.h"
 
 LV_IMAGE_DECLARE(gif_neutral);
@@ -17,6 +18,10 @@ LV_IMAGE_DECLARE(gif_angry);
 LV_IMAGE_DECLARE(gif_surprised);
 LV_IMAGE_DECLARE(gif_confused);
 LV_IMAGE_DECLARE(gif_thinking);
+LV_IMAGE_DECLARE(gif_pet_video);
+
+// Character mode: 0=emoji, 1=pet
+static uint8_t sg_character_mode = 1;
 
 lv_obj_t *ui_home                     = NULL;
 lv_obj_t *ui_emoji_container          = NULL;
@@ -38,6 +43,11 @@ void ui_event_home(lv_event_t *e)
     }
     if (event_code == LV_EVENT_SCREEN_UNLOADED) {
         home_screen_unloaded(e);
+    }
+    // Handle screen tap in pet mode to play audio
+    if (event_code == LV_EVENT_CLICKED && sg_character_mode == 1) {
+        extern void app_ui_play_pet_audio(void);
+        app_ui_play_pet_audio();
     }
 }
 
@@ -99,28 +109,33 @@ void ui_home_screen_init(void)
 #else
     ui_home = lv_obj_create(NULL);
     lv_obj_remove_flag(ui_home, LV_OBJ_FLAG_SCROLLABLE); /// Flags
-    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
-                                           _ui_theme_color_background);
-    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
-                                           _ui_theme_alpha_background);
 
-    // Add gif
+    // Initialize with pet mode (white background) by default
+    lv_obj_set_style_bg_color(ui_home, lv_color_hex(0xFFFFFF), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE); // For tap-to-play audio
+
+    // Add gif - start with pet video
     ui_emoji_gif = lv_gif_create(ui_home);
-    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+    lv_gif_set_src(ui_emoji_gif, &gif_pet_video);
     lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);
+    // Scale 360x360 GIF to fill 466x466 screen: 466/360 = 1.29, so 256 * 1.29 = 331
+    lv_image_set_scale(ui_emoji_gif, 331);
 
     ui_chat_status_label = lv_label_create(ui_home);
     lv_obj_set_width(ui_chat_status_label, LV_SIZE_CONTENT);  /// 1
     lv_obj_set_height(ui_chat_status_label, LV_SIZE_CONTENT); /// 1
     lv_label_set_text(ui_chat_status_label, LISTENING);
-    lv_obj_align_to(ui_chat_status_label, ui_emoji_gif, LV_ALIGN_OUT_BOTTOM_MID, 0, 10);
+    // Position status label 80px from bottom (visible on 466px circular screen)
+    lv_obj_align(ui_chat_status_label, LV_ALIGN_BOTTOM_MID, 0, -80);
     lv_obj_set_style_text_color(ui_chat_status_label, lv_color_hex(0x1C90FC), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_opa(ui_chat_status_label, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(ui_chat_status_label, &lv_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_audio_waveform_init(ui_home);
     ui_audio_waveform_container = ui_audio_waveform_get_container();
-    lv_obj_align_to(ui_audio_waveform_container, ui_chat_status_label, LV_ALIGN_OUT_BOTTOM_MID, 0, 10);
+    // Position waveform 40px from bottom (below status label)
+    lv_obj_align(ui_audio_waveform_container, LV_ALIGN_BOTTOM_MID, 0, -40);
 
     lv_obj_add_flag(ui_chat_status_label, LV_OBJ_FLAG_HIDDEN);        /// Flags
     lv_obj_add_flag(ui_audio_waveform_container, LV_OBJ_FLAG_HIDDEN); /// Flags
@@ -252,6 +267,11 @@ static UI_HOME_EMOTION_T sg_home_emotion_list[] = {
 
 void ui_set_emotion(const char *emotion)
 {
+    // Don't change emotion GIF in pet mode - keep showing pet video
+    if (sg_character_mode == 1) {
+        return;
+    }
+
     if (emotion == NULL) {
         return;
     }
@@ -303,4 +323,39 @@ void ui_set_assistant_msg(const char *msg)
 void ui_set_system_msg(const char *msg)
 {
     return;
+}
+
+void ui_home_set_character_mode(uint8_t mode)
+{
+    sg_character_mode = mode;
+
+    if (NULL == ui_home || NULL == ui_emoji_gif) {
+        return;
+    }
+
+    if (mode == 1) {
+        // Pet mode: white background, pet video GIF
+        lv_obj_set_style_bg_color(ui_home, lv_color_hex(0xFFFFFF), LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_gif_set_src(ui_emoji_gif, &gif_pet_video);
+        // Scale 360x360 GIF to fill 466x466 screen
+        lv_image_set_scale(ui_emoji_gif, 331);
+        lv_gif_restart(ui_emoji_gif);
+        // Make home screen clickable for tap-to-play audio
+        lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE);
+    } else {
+        // Emoji mode: themed background, neutral emoji GIF
+        ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
+                                               _ui_theme_color_background);
+        ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
+                                               _ui_theme_alpha_background);
+        lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+        // Reset to normal size for emoji mode: 256 = 100%
+        lv_image_set_scale(ui_emoji_gif, 256);
+        lv_gif_restart(ui_emoji_gif);
+        // Keep LV_OBJ_FLAG_CLICKABLE - it's needed for gesture detection
+        // The click handler already checks sg_character_mode before playing audio
+    }
+
+    lv_obj_invalidate(ui_home);
 }

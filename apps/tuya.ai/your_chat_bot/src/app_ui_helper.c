@@ -11,6 +11,7 @@
 #include "lang_config.h"
 
 #include "ai_audio.h"
+#include "ai_audio_player.h"
 
 #include "tal_time_service.h"
 #include "tuya_iot.h"
@@ -41,9 +42,56 @@
 static TIMER_ID s_volume_timer_id = NULL;
 static TIMER_ID s_date_timer_id   = NULL;
 
+// Character mode storage (use new key to reset default to PET)
+#define CHARACTER_MODE_KV_KEY "char_mode_v2"
+static character_mode_t sg_character_mode = CHARACTER_MODE_PET;
+
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
+
+character_mode_t app_ui_get_character_mode(void)
+{
+    uint8_t *read_buf = NULL;
+    size_t   read_len = 0;
+
+    OPERATE_RET rt = tal_kv_get(CHARACTER_MODE_KV_KEY, &read_buf, &read_len);
+    if (OPRT_OK == rt && read_buf != NULL && read_len > 0) {
+        sg_character_mode = (character_mode_t)read_buf[0];
+        tal_kv_free(read_buf);
+    }
+
+    return sg_character_mode;
+}
+
+void app_ui_set_character_mode(character_mode_t mode)
+{
+    sg_character_mode = mode;
+    uint8_t mode_val  = (uint8_t)mode;
+    tal_kv_set(CHARACTER_MODE_KV_KEY, &mode_val, 1);
+    PR_DEBUG("Character mode set to %d", mode);
+}
+
+void app_ui_play_pet_audio(void)
+{
+    extern const char media_src_pet_audio[];
+    extern const int  media_src_pet_audio_len;
+
+    // Stop any currently playing audio first
+    ai_audio_player_stop();
+
+    OPERATE_RET rt = ai_audio_player_start("pet_audio");
+    if (OPRT_OK == rt) {
+        // Small delay to ensure player state transitions to PLAY
+        tal_system_sleep(50);
+        rt = ai_audio_player_data_write("pet_audio", (uint8_t *)media_src_pet_audio, media_src_pet_audio_len, 1);
+        if (rt != OPRT_OK) {
+            PR_ERR("Failed to write pet audio data: %d", rt);
+        }
+    } else {
+        PR_ERR("Failed to start pet audio player: %d", rt);
+    }
+}
 
 uint8_t app_ui_get_volume_value(void)
 {

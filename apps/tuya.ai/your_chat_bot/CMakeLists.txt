@@ -12,7 +12,7 @@ get_filename_component(APP_NAME ${APP_PATH} NAME)
 # APP_SRCS
 aux_source_directory(${APP_PATH}/src APP_SRCS)
 
-list(APPEND media_srcs "${APP_PATH}/src/media")
+aux_source_directory(${APP_PATH}/src/media media_srcs)
 
 list(APPEND APP_SRCS ${media_srcs})
 
