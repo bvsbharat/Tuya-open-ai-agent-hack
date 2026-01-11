@@ -29,10 +29,10 @@ lv_obj_t * ui_reset_button_label = NULL;
 // Character mode UI elements
 static lv_obj_t * ui_character_container = NULL;
 static lv_obj_t * ui_character_label = NULL;
-static lv_obj_t * ui_emoji_button = NULL;
 static lv_obj_t * ui_pet_button = NULL;
-static lv_obj_t * ui_emoji_button_label = NULL;
+static lv_obj_t * ui_ghost_button = NULL;
 static lv_obj_t * ui_pet_button_label = NULL;
+static lv_obj_t * ui_ghost_button_label = NULL;
 // event funtions
 void ui_event_setting(lv_event_t * e)
 {
@@ -263,25 +263,7 @@ void ui_setting_screen_init(void)
     lv_obj_set_style_text_font(ui_character_label, &lv_font_montserrat_16, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_pad_right(ui_character_label, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
 
-    // EMOJI button (gray by default since PET is default)
-    ui_emoji_button = lv_button_create(ui_character_container);
-    lv_obj_set_height(ui_emoji_button, 30);
-    lv_obj_set_width(ui_emoji_button, LV_SIZE_CONTENT);
-    lv_obj_remove_flag(ui_emoji_button, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_radius(ui_emoji_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_emoji_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_emoji_button, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_left(ui_emoji_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_right(ui_emoji_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    ui_emoji_button_label = lv_label_create(ui_emoji_button);
-    lv_obj_set_width(ui_emoji_button_label, LV_SIZE_CONTENT);
-    lv_obj_set_height(ui_emoji_button_label, LV_SIZE_CONTENT);
-    lv_obj_set_align(ui_emoji_button_label, LV_ALIGN_CENTER);
-    lv_label_set_text(ui_emoji_button_label, "EMOJI");
-    lv_obj_set_style_text_font(ui_emoji_button_label, &lv_font_montserrat_14, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    // PET button (blue by default since PET is default)
+    // PET button (blue by default since PET is default mode 0)
     ui_pet_button = lv_button_create(ui_character_container);
     lv_obj_set_height(ui_pet_button, 30);
     lv_obj_set_width(ui_pet_button, LV_SIZE_CONTENT);
@@ -289,9 +271,8 @@ void ui_setting_screen_init(void)
     lv_obj_set_style_radius(ui_pet_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_pet_button, lv_color_hex(0x2095F6), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_pet_button, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_left(ui_pet_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_right(ui_pet_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_margin_left(ui_pet_button, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(ui_pet_button, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(ui_pet_button, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_pet_button_label = lv_label_create(ui_pet_button);
     lv_obj_set_width(ui_pet_button_label, LV_SIZE_CONTENT);
@@ -299,6 +280,25 @@ void ui_setting_screen_init(void)
     lv_obj_set_align(ui_pet_button_label, LV_ALIGN_CENTER);
     lv_label_set_text(ui_pet_button_label, "PET");
     lv_obj_set_style_text_font(ui_pet_button_label, &lv_font_montserrat_14, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    // GHOST button (gray by default)
+    ui_ghost_button = lv_button_create(ui_character_container);
+    lv_obj_set_height(ui_ghost_button, 30);
+    lv_obj_set_width(ui_ghost_button, LV_SIZE_CONTENT);
+    lv_obj_remove_flag(ui_ghost_button, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_radius(ui_ghost_button, 15, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_ghost_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_ghost_button, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_left(ui_ghost_button, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(ui_ghost_button, 10, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_margin_left(ui_ghost_button, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    ui_ghost_button_label = lv_label_create(ui_ghost_button);
+    lv_obj_set_width(ui_ghost_button_label, LV_SIZE_CONTENT);
+    lv_obj_set_height(ui_ghost_button_label, LV_SIZE_CONTENT);
+    lv_obj_set_align(ui_ghost_button_label, LV_ALIGN_CENTER);
+    lv_label_set_text(ui_ghost_button_label, "GHOST");
+    lv_obj_set_style_text_font(ui_ghost_button_label, &lv_font_montserrat_14, LV_PART_MAIN | LV_STATE_DEFAULT);
 
     ui_bottom_container = lv_obj_create(ui_setting);
     lv_obj_remove_style_all(ui_bottom_container);
@@ -330,8 +330,8 @@ void ui_setting_screen_init(void)
     lv_obj_add_event_cb(ui_volume_slider, ui_event_volume_slider, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(ui_reset_button, ui_event_reset_button, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(ui_reset_button, ui_event_reset_button, LV_EVENT_PRESSING, NULL);
-    lv_obj_add_event_cb(ui_emoji_button, ui_event_emoji_button, LV_EVENT_CLICKED, (void *)0);
-    lv_obj_add_event_cb(ui_pet_button, ui_event_pet_button, LV_EVENT_CLICKED, (void *)1);
+    lv_obj_add_event_cb(ui_pet_button, character_mode_change_callback, LV_EVENT_CLICKED, (void *)0);
+    lv_obj_add_event_cb(ui_ghost_button, character_mode_change_callback, LV_EVENT_CLICKED, (void *)1);
     lv_obj_add_event_cb(ui_setting, ui_event_setting, LV_EVENT_ALL, NULL);
 
 }
@@ -361,10 +361,10 @@ void ui_setting_screen_destroy(void)
     ui_reset_button_label = NULL;
     ui_character_container = NULL;
     ui_character_label = NULL;
-    ui_emoji_button = NULL;
     ui_pet_button = NULL;
-    ui_emoji_button_label = NULL;
+    ui_ghost_button = NULL;
     ui_pet_button_label = NULL;
+    ui_ghost_button_label = NULL;
 
 }
 
@@ -439,17 +439,18 @@ void ui_setting_volume_slider_update(uint32_t value)
 
 void ui_setting_character_mode_update(uint8_t mode)
 {
-    if (NULL == ui_emoji_button || NULL == ui_pet_button) {
+    if (NULL == ui_pet_button || NULL == ui_ghost_button) {
         return;
     }
 
+    // Reset all buttons to gray
+    lv_obj_set_style_bg_color(ui_pet_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_ghost_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    // Highlight selected button: 0=PET, 1=GHOST
     if (mode == 0) {
-        // Emoji mode selected - highlight emoji button, dim pet button
-        lv_obj_set_style_bg_color(ui_emoji_button, lv_color_hex(0x2095F6), LV_PART_MAIN | LV_STATE_DEFAULT);
-        lv_obj_set_style_bg_color(ui_pet_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
-    } else {
-        // Pet mode selected - highlight pet button, dim emoji button
-        lv_obj_set_style_bg_color(ui_emoji_button, lv_color_hex(0x555555), LV_PART_MAIN | LV_STATE_DEFAULT);
         lv_obj_set_style_bg_color(ui_pet_button, lv_color_hex(0x2095F6), LV_PART_MAIN | LV_STATE_DEFAULT);
+    } else {
+        lv_obj_set_style_bg_color(ui_ghost_button, lv_color_hex(0x2095F6), LV_PART_MAIN | LV_STATE_DEFAULT);
     }
 }

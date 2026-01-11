@@ -77,14 +77,18 @@ void app_ui_play_pet_audio(void)
     extern const char media_src_pet_audio[];
     extern const int  media_src_pet_audio_len;
 
+    PR_DEBUG(">>> app_ui_play_pet_audio called, audio_len=%d", media_src_pet_audio_len);
+
     // Stop any currently playing audio first
     ai_audio_player_stop();
 
     OPERATE_RET rt = ai_audio_player_start("pet_audio");
+    PR_DEBUG("ai_audio_player_start result: %d", rt);
     if (OPRT_OK == rt) {
         // Small delay to ensure player state transitions to PLAY
         tal_system_sleep(50);
         rt = ai_audio_player_data_write("pet_audio", (uint8_t *)media_src_pet_audio, media_src_pet_audio_len, 1);
+        PR_DEBUG("ai_audio_player_data_write result: %d", rt);
         if (rt != OPRT_OK) {
             PR_ERR("Failed to write pet audio data: %d", rt);
         }

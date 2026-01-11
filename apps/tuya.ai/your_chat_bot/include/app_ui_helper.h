@@ -26,8 +26,8 @@ extern "C" {
  * @brief Character display mode enum
  */
 typedef enum {
-    CHARACTER_MODE_EMOJI = 0,  // Default: animated eyes emoji
-    CHARACTER_MODE_PET = 1,    // Pet video with white background
+    CHARACTER_MODE_PET = 0,     // Pet character (default)
+    CHARACTER_MODE_GHOST = 1,   // Ghost character
 } character_mode_t;
 
 /***********************************************************

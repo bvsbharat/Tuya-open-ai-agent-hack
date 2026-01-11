@@ -11,12 +11,11 @@
 #include <stdbool.h>
 #include "lang_config.h"
 
-LV_IMAGE_DECLARE(gif_neutral);
-LV_IMAGE_DECLARE(gif_speaking);
-LV_IMAGE_DECLARE(gif_listening);
+LV_IMAGE_DECLARE(gif_pet);
+LV_IMAGE_DECLARE(gif_ghost);
 
-// Character mode: 0=emoji, 1=pet
-static uint8_t sg_character_mode = 1;
+// Character mode: 0=pet, 1=ghost
+static uint8_t sg_character_mode = 0;
 
 lv_obj_t *ui_home                     = NULL;
 lv_obj_t *ui_emoji_container          = NULL;
@@ -40,8 +39,8 @@ void ui_event_home(lv_event_t *e)
     if (event_code == LV_EVENT_SCREEN_UNLOADED) {
         home_screen_unloaded(e);
     }
-    // Handle screen tap in pet mode to play audio
-    if (event_code == LV_EVENT_CLICKED && sg_character_mode == 1) {
+    // Handle tap to play audio
+    if (event_code == LV_EVENT_CLICKED) {
         extern void app_ui_play_pet_audio(void);
         app_ui_play_pet_audio();
     }
@@ -73,7 +72,7 @@ void ui_home_screen_init(void)
 
     // Add gif to ui_emoji_container
     ui_emoji_gif = lv_gif_create(ui_emoji_container);
-    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+    lv_gif_set_src(ui_emoji_gif, &gif_pet);
     lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);
 
     ui_chat_status_container = lv_obj_create(ui_home);
@@ -111,12 +110,12 @@ void ui_home_screen_init(void)
     lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_flag(ui_home, LV_OBJ_FLAG_CLICKABLE); // For tap-to-play audio
 
-    // Add gif - start with neutral avatar orb animation
+    // Add gif - start with pet character animation (default)
     ui_emoji_gif = lv_gif_create(ui_home);
-    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
+    lv_gif_set_src(ui_emoji_gif, &gif_pet);
     lv_obj_align(ui_emoji_gif, LV_ALIGN_CENTER, 0, 0);
-    // Scale 210x210 GIF to fill 466x466 screen: 466/210 = 2.22, so 256 * 2.22 = 568
-    lv_image_set_scale(ui_emoji_gif, 568);
+    // Scale 170x170 GIF to fill 466x466 screen: 466/170 = 2.74, so 256 * 2.74 = 702
+    lv_image_set_scale(ui_emoji_gif, 663);
 
     // Listening text label removed
     ui_chat_status_label = NULL;
@@ -261,31 +260,31 @@ typedef struct {
 static UI_HOME_EMOTION_T sg_home_emotion_list[] = {
     {
         .emotion_str = "NEUTRAL",
-        .emotion_gif = &gif_neutral,
+        .emotion_gif = &gif_pet,
     },
     {
         .emotion_str = "HAPPY",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral
+        .emotion_gif = &gif_pet,  // Fallback to neutral
     },
     {
         .emotion_str = "SAD",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral
+        .emotion_gif = &gif_pet,  // Fallback to neutral
     },
     {
         .emotion_str = "ANGRY",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral (angry removed for quality)
+        .emotion_gif = &gif_pet,  // Fallback to neutral (angry removed for quality)
     },
     {
         .emotion_str = "SURPRISE",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral
+        .emotion_gif = &gif_pet,  // Fallback to neutral
     },
     {
         .emotion_str = "CONFUSED",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral
+        .emotion_gif = &gif_pet,  // Fallback to neutral
     },
     {
         .emotion_str = "THINKING",
-        .emotion_gif = &gif_neutral,  // Fallback to neutral
+        .emotion_gif = &gif_pet,  // Fallback to neutral
     },
 };
 
@@ -309,8 +308,8 @@ void ui_set_emotion(const char *emotion)
     }
 
     lv_gif_set_src(ui_emoji_gif, sg_home_emotion_list[gif_index].emotion_gif);
-    // Scale 240x240 emoji GIFs to fill screen
-    lv_image_set_scale(ui_emoji_gif, 568);
+    // Scale 170x170 GIFs to fill screen
+    lv_image_set_scale(ui_emoji_gif, 663);
 }
 
 void ui_set_device_status(const char *status)
@@ -330,8 +329,8 @@ void ui_set_device_status(const char *status)
         ui_home_screen_speaking_enable(0);
         ui_home_screen_listening_enable(0);
         // Show listening avatar animation
-        lv_gif_set_src(ui_emoji_gif, &gif_listening);
-        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_set_src(ui_emoji_gif, &gif_pet);
+        lv_image_set_scale(ui_emoji_gif, 663);
         lv_gif_restart(ui_emoji_gif);
     } else if (strcmp(status, SPEAKING) == 0) {
         // Speaking state: show speaking GIF animation
@@ -339,8 +338,8 @@ void ui_set_device_status(const char *status)
         ui_home_screen_speaking_enable(0);
         ui_home_screen_waveform_stop();
         // Show speaking avatar animation
-        lv_gif_set_src(ui_emoji_gif, &gif_speaking);
-        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_set_src(ui_emoji_gif, &gif_pet);
+        lv_image_set_scale(ui_emoji_gif, 663);
         lv_gif_restart(ui_emoji_gif);
     } else {
         // Other states: show neutral animation
@@ -348,8 +347,8 @@ void ui_set_device_status(const char *status)
         ui_home_screen_listening_enable(0);
         ui_home_screen_speaking_enable(0);
         // Return to neutral avatar
-        lv_gif_set_src(ui_emoji_gif, &gif_neutral);
-        lv_image_set_scale(ui_emoji_gif, 568);
+        lv_gif_set_src(ui_emoji_gif, &gif_pet);
+        lv_image_set_scale(ui_emoji_gif, 663);
         lv_gif_restart(ui_emoji_gif);
     }
 
@@ -379,14 +378,19 @@ void ui_home_set_character_mode(uint8_t mode)
         return;
     }
 
-    // Use avatar orb for all modes - themed background
-    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_COLOR,
-                                           _ui_theme_color_background);
-    ui_object_set_themeable_style_property(ui_home, LV_PART_MAIN | LV_STATE_DEFAULT, LV_STYLE_BG_OPA,
-                                           _ui_theme_alpha_background);
-    lv_gif_set_src(ui_emoji_gif, &gif_neutral);
-    // Scale 240x240 GIFs to fill 466x466 screen: 466/240 = 1.94, so 256 * 1.94 = 497
-    lv_image_set_scale(ui_emoji_gif, 568);
+    // Black background for all character modes
+    lv_obj_set_style_bg_color(ui_home, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_home, LV_OPA_COVER, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    // Set GIF based on character mode: 0=pet, 1=ghost
+    if (mode == 0) {
+        lv_gif_set_src(ui_emoji_gif, &gif_pet);
+    } else {
+        lv_gif_set_src(ui_emoji_gif, &gif_ghost);
+    }
+
+    // Scale 185x185 GIFs to fill 466x466 screen: 466/185 = 2.52, so 256 * 2.52 = 645
+    lv_image_set_scale(ui_emoji_gif, 663);
     lv_gif_restart(ui_emoji_gif);
 
     lv_obj_invalidate(ui_home);
